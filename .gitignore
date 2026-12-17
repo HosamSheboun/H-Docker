@@ -1,0 +1,7 @@
+﻿.venv/
+__pycache__/
+*.pyc
+.env
+metrics.db
+metrics.db-wal
+metrics.db-shm
