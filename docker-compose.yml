@@ -1,0 +1,24 @@
+services:
+  h-docker:
+    build: .
+    container_name: h-docker
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - METRICS_DB_PATH=/data/metrics.db
+      - ALERT_WEBHOOK_URL=${ALERT_WEBHOOK_URL:-}
+      - CPU_THRESHOLD=${CPU_THRESHOLD:-90}
+      - RAM_THRESHOLD=${RAM_THRESHOLD:-90}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - hdocker_data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  hdocker_data:
+    driver: local
