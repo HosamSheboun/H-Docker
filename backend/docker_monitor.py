@@ -34,6 +34,8 @@ def _parse_iso_datetime(value: str | None) -> datetime | None:
         return None
 
 
+
+
 def _format_duration(seconds: float) -> str:
     """Format seconds into a concise human-readable duration."""
     total = max(0, int(seconds))
@@ -47,6 +49,8 @@ def _format_duration(seconds: float) -> str:
     if minutes > 0:
         return f"{minutes}m {secs}s"
     return f"{secs}s"
+
+
 
 
 def _compute_uptime(status: str, state: dict[str, Any]) -> str:
@@ -134,6 +138,11 @@ class DockerMonitor:
         containers: list[dict[str, Any]] = []
         running_count = 0
 
+
+
+
+
+
         for container in raw_containers:
             attrs = container.attrs or {}
             state = attrs.get("State") or {}
@@ -156,6 +165,12 @@ class DockerMonitor:
                 }
             )
         
+
+
+
+
+
+
         containers.sort(key=lambda c: (0 if c["status"] == "running" else 1, c["name"]))
         total = len(containers)
 

@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cyber-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>H Docker — Hardware & Docker Status Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root,
+    [data-theme="cyber-dark"] {
+      --bg-primary: #060a13;
+      --bg-secondary: #0c1322;
+      --bg-card: #10192d;
+      --bg-elevated: #17233b;
+      --border-color: rgba(56, 189, 248, 0.16);
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #22d3ee;
+      --accent-soft: rgba(34, 211, 238, 0.14);
+      --accent-2: #818cf8;
+      --accent-2-soft: rgba(129, 140, 248, 0.14);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --grid-color: rgba(148, 163, 184, 0.1);
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --glow: 0 0 24px rgba(34, 211, 238, 0.08);
+    }
+
+    [data-theme="nord"] {
+      --bg-primary: #242933;
+      --bg-secondary: #2e3440;
+      --bg-card: #3b4252;
+      --bg-elevated: #434c5e;
+      --border-color: rgba(136, 192, 208, 0.2);
+      --text-primary: #eceff4;
+      --text-muted: #d8dee9;
+      --accent: #88c0d0;
+      --accent-soft: rgba(136, 192, 208, 0.18);
+      --accent-2: #81a1c1;
+      --accent-2-soft: rgba(129, 161, 193, 0.18);
+      --success: #a3be8c;
+      --warning: #ebcb8b;
+      --danger: #bf616a;
+      --grid-color: rgba(216, 222, 233, 0.1);
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --glow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    [data-theme="terminal-green"] {
+      --bg-primary: #030804;
+      --bg-secondary: #061008;
+      --bg-card: #09170c;
+      --bg-elevated: #0e2413;
+      --border-color: rgba(34, 197, 94, 0.28);
+      --text-primary: #dcfce7;
+      --text-muted: #86efac;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.16);
+      --accent-2: #4ade80;
+      --accent-2-soft: rgba(74, 222, 128, 0.14);
+      --success: #4ade80;
+      --warning: #facc15;
+      --danger: #f87171;
+      --grid-color: rgba(34, 197, 94, 0.12);
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --glow: 0 0 20px rgba(34, 197, 94, 0.1);
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    [data-theme="terminal-green"] body {
+      font-family: var(--font-mono);
+    }
+
+    .theme-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--glow);
+    }
+
+    .theme-elevated {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+    }
+
+    .theme-muted {
+      color: var(--text-muted);
+    }
+
+    .theme-accent {
+      color: var(--accent);
+    }
+
+    .theme-input {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .theme-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .progress-track {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .theme-btn-active {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500/30">
+  <header class="sticky top-0 z-30 backdrop-blur-md border-b" style="background-color: color-mix(in srgb, var(--bg-secondary) 86%, transparent); border-color: var(--border-color);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border" style="background-color: var(--accent-soft); border-color: var(--border-color);">
+          <svg class="w-6 h-6" style="color: var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="7" height="6" rx="1"></rect>
+            <rect x="14" y="4" width="7" height="6" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="6" rx="1"></rect>
+            <path d="M14 17h7"></path>
+            <path d="M17.5 13.5v7"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-xl font-bold tracking-tight">H Docker</h1>
+            <span id="hostBadge" class="text-xs px-2 py-0.5 rounded-full theme-elevated theme-muted mono">host: --</span>
+            <span id="sseStatus" class="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-full theme-elevated">
+              <span id="sseDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="sseText">Connecting...</span>
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm theme-muted mt-0.5">
+            Made by Hosam Sheboun
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <div class="flex items-center p-1 rounded-xl theme-elevated gap-1" role="group" aria-label="Theme switcher">
+          <button data-theme-btn="cyber-dark" class="theme-switch-btn text-xs font-medium px-2.5 py-1.5 rounded-lg border border-transparent transition cursor-pointer">
+            Cyber Dark
+          </button>
+          <button data-theme-btn="nord" class="theme-switch-btn text-xs font-medium px-2.5 py-1.5 rounded-lg border border-transparent transition cursor-pointer">
+            Nord
+          </button>
+          <button data-theme-btn="terminal-green" class="theme-switch-btn text-xs font-medium px-2.5 py-1.5 rounded-lg border border-transparent transition cursor-pointer">
+            Terminal Green
+          </button>
+        </div>
+
+        <button id="openSettingsBtn" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl theme-elevated hover:opacity-90 transition cursor-pointer">
+          <svg class="w-4 h-4" style="color: var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          Alert Settings
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="theme-card rounded-2xl p-5 flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider theme-muted">CPU Usage</p>
+            <p id="cpuValue" class="text-3xl font-bold mt-1 mono">--%</p>
+          </div>
+          <span id="cpuThreshBadge" class="text-[11px] px-2 py-0.5 rounded-full theme-elevated theme-muted mono">Alert &ge; 90%</span>
+        </div>
+        <div class="mt-4">
+          <div class="w-full h-2 rounded-full progress-track overflow-hidden">
+            <div id="cpuBar" class="h-full rounded-full transition-all duration-500" style="width: 0%; background-color: var(--accent);"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs theme-muted mt-2 gap-2">
+            <span id="cpuCores">-- cores</span>
+            <span class="flex items-center gap-2">
+              <span id="cpuTempBadge" class="hidden mono px-1.5 py-0.5 rounded theme-elevated"></span>
+              <span id="cpuStateLabel">Normal</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="theme-card rounded-2xl p-5 flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider theme-muted">Memory (RAM)</p>
+            <p id="ramValue" class="text-3xl font-bold mt-1 mono">--%</p>
+          </div>
+          <span id="ramThreshBadge" class="text-[11px] px-2 py-0.5 rounded-full theme-elevated theme-muted mono">Alert &ge; 90%</span>
+        </div>
+        <div class="mt-4">
+          <div class="w-full h-2 rounded-full progress-track overflow-hidden">
+            <div id="ramBar" class="h-full rounded-full transition-all duration-500" style="width: 0%; background-color: var(--accent-2);"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs theme-muted mt-2">
+            <span id="ramDetail" class="mono">-- / -- GB</span>
+            <span id="ramStateLabel">Normal</span>
+          </div>
+        </div>
+      </div>
+      <div class="theme-card rounded-2xl p-5 flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider theme-muted">Disk Storage</p>
+            <p id="diskValue" class="text-3xl font-bold mt-1 mono">--%</p>
+          </div>
+          <span id="diskPathBadge" class="text-[11px] px-2 py-0.5 rounded-full theme-elevated theme-muted mono">/</span>
+        </div>
+        <div class="mt-4">
+          <div class="w-full h-2 rounded-full progress-track overflow-hidden">
+            <div id="diskBar" class="h-full rounded-full transition-all duration-500" style="width: 0%; background-color: var(--success);"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs theme-muted mt-2">
+            <span id="diskDetail" class="mono">-- / -- GB</span>
+            <span id="diskFreeLabel">-- GB free</span>
+          </div>
+        </div>
+      </div>
+      <div class="theme-card rounded-2xl p-5 flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider theme-muted">Docker Containers</p>
+            <p id="dockerRunningValue" class="text-3xl font-bold mt-1 mono">--</p>
+          </div>
+          <span id="dockerStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full theme-elevated theme-muted">Checking</span>
+        </div>
+        <div class="mt-4">
+          <div class="flex items-center justify-between text-xs theme-muted">
+            <span id="dockerTotalLabel">Total: --</span>
+            <span id="dockerStoppedLabel">Stopped: --</span>
+          </div>
+          <p id="lastUpdatedLabel" class="text-[11px] theme-muted mt-2 mono">Last sync: --</p>
+        </div>
+      </div>
+    </section>
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="theme-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-semibold">CPU Trend (Last 5 Minutes)</h2>
+            <p class="text-xs theme-muted">2-second live SSE sampling</p>
+          </div>
+          <span id="cpuChartNow" class="text-xs font-semibold px-2.5 py-1 rounded-lg theme-elevated mono">--%</span>
+        </div>
+        <div class="h-56">
+          <canvas id="cpuChart"></canvas>
+        </div>
+      </div>
+
+      <div class="theme-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-semibold">RAM Trend (Last 5 Minutes)</h2>
+            <p class="text-xs theme-muted">2-second live SSE sampling</p>
+          </div>
+          <span id="ramChartNow" class="text-xs font-semibold px-2.5 py-1 rounded-lg theme-elevated mono">--%</span>
+        </div>
+        <div class="h-56">
+          <canvas id="ramChart"></canvas>
+        </div>
+      </div>
+    </section>
+    <section class="theme-card rounded-2xl p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-semibold">Docker Container Monitor</h2>
+          <p class="text-xs theme-muted">All running and stopped containers reported by the Docker engine</p>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <input
+            id="containerSearch"
+            type="text"
+            placeholder="Filter by name or image..."
+            class="theme-input text-xs rounded-xl px-3 py-1.5 w-48 sm:w-56"
+          />
+          <div class="flex items-center p-1 rounded-xl theme-elevated gap-1 text-xs">
+            <button data-filter="all" class="filter-btn theme-btn-active px-2.5 py-1 rounded-lg border border-transparent cursor-pointer">All</button>
+            <button data-filter="running" class="filter-btn px-2.5 py-1 rounded-lg border border-transparent cursor-pointer">Running</button>
+            <button data-filter="stopped" class="filter-btn px-2.5 py-1 rounded-lg border border-transparent cursor-pointer">Stopped</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="dockerWarning" class="hidden mb-4 rounded-xl p-4 border flex items-start gap-3" style="background-color: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.35);">
+        <svg class="w-5 h-5 shrink-0 mt-0.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <div>
+          <p class="text-sm font-semibold text-amber-300">Docker Engine Unavailable</p>
+          <p id="dockerWarningText" class="text-xs theme-muted mt-0.5 mono"></p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b text-xs uppercase tracking-wider theme-muted" style="border-color: var(--border-color);">
+              <th class="py-2.5 px-3">Container</th>
+              <th class="py-2.5 px-3">Image</th>
+              <th class="py-2.5 px-3">Status</th>
+              <th class="py-2.5 px-3">Uptime</th>
+            </tr>
+          </thead>
+          <tbody id="containersTableBody" class="divide-y" style="border-color: var(--border-color);">
+            <tr>
+              <td colspan="4" class="py-8 text-center text-xs theme-muted">Waiting for container telemetry...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="theme-card rounded-2xl p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-semibold">Alert History</h2>
+          <p class="text-xs theme-muted">State transitions &amp; threshold alerts persisted in SQLite (<code class="mono">metrics.db</code>)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="testAlertBtn" class="text-xs font-medium px-3 py-1.5 rounded-xl theme-elevated hover:opacity-90 transition cursor-pointer">
+            Send Test Alert
+          </button>
+          <button id="clearAlertsBtn" class="text-xs font-medium px-3 py-1.5 rounded-xl theme-elevated hover:opacity-90 transition cursor-pointer text-rose-400">
+            Clear Log
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b text-xs uppercase tracking-wider theme-muted" style="border-color: var(--border-color);">
+              <th class="py-2.5 px-3">Time</th>
+              <th class="py-2.5 px-3">Severity</th>
+              <th class="py-2.5 px-3">Source</th>
+              <th class="py-2.5 px-3">Message</th>
+              <th class="py-2.5 px-3">Webhook</th>
+            </tr>
+          </thead>
+          <tbody id="alertsTableBody" class="divide-y" style="border-color: var(--border-color);">
+            <tr>
+              <td colspan="5" class="py-8 text-center text-xs theme-muted">No alerts recorded yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="theme-card rounded-2xl w-full max-w-md p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-semibold">Alert &amp; Webhook Settings</h3>
+          <p class="text-xs theme-muted">Overrides <code class="mono">.env</code> defaults and persists in SQLite</p>
+        </div>
+        <button id="closeSettingsBtn" class="text-sm theme-muted hover:opacity-80 px-2 py-1 rounded-lg cursor-pointer">&times;</button>
+      </div>
+
+      <form id="settingsForm" class="space-y-4">
+        <div>
+          <label for="webhookInput" class="block text-xs font-medium theme-muted mb-1">Discord / Telegram / JSON Webhook URL</label>
+          <input
+            id="webhookInput"
+            type="url"
+            placeholder="https://discord.com/api/webhooks/..."
+            class="theme-input w-full rounded-xl px-3 py-2 text-sm mono"
+          />
+          <p class="text-[11px] theme-muted mt-1">
+            For Telegram, use <code class="mono">https://api.telegram.org/bot&lt;TOKEN&gt;/sendMessage?chat_id=&lt;ID&gt;</code>.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="cpuThreshInput" class="block text-xs font-medium theme-muted mb-1">CPU Threshold (%)</label>
+            <input
+              id="cpuThreshInput"
+              type="number"
+              min="1"
+              max="100"
+              step="1"
+              required
+              class="theme-input w-full rounded-xl px-3 py-2 text-sm mono"
+            />
+          </div>
+          <div>
+            <label for="ramThreshInput" class="block text-xs font-medium theme-muted mb-1">RAM Threshold (%)</label>
+            <input
+              id="ramThreshInput"
+              type="number"
+              min="1"
+              max="100"
+              step="1"
+              required
+              class="theme-input w-full rounded-xl px-3 py-2 text-sm mono"
+            />
+          </div>
+        </div>
+
+        <div id="settingsStatus" class="hidden text-xs rounded-lg px-3 py-2"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelSettingsBtn" class="text-xs font-medium px-3.5 py-2 rounded-xl theme-elevated cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer text-slate-950" style="background-color: var(--accent);">
+            Save Settings
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm"></div>
+
+  <script>
+    (() => {
+      const THEME_KEY = "hdocker_theme";
+      const MAX_POINTS = 150;
+
+      let cpuThreshold = 90;
+      let ramThreshold = 90;
+      let containerFilter = "all";
+      let latestContainers = [];
+      let dockerAvailable = true;
+
+      const cpuPoints = [];
+      const ramPoints = [];
+      const timeLabels = [];
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatTimeLabel(iso) {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "--:--:--";
+        return d.toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
+
+      function formatTimestamp(iso) {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return iso || "--";
+        return d.toLocaleString([], { hour12: false, month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
+
+      function cssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function showToast(title, message, severity = "info") {
+        const container = document.getElementById("toastContainer");
+        const toast = document.createElement("div");
+        const borderMap = {
+          critical: "border-rose-500/60",
+          warning: "border-amber-500/60",
+          recovery: "border-emerald-500/60",
+          info: "border-cyan-500/60",
+        };
+        toast.className = `theme-card rounded-xl p-3.5 shadow-xl border ${borderMap[severity] || borderMap.info} transition-opacity duration-300`;
+        toast.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold">${escapeHtml(title)}</p>
+              <p class="text-xs theme-muted mt-0.5">${escapeHtml(message)}</p>
+            </div>
+            <button class="text-xs theme-muted hover:opacity-80 cursor-pointer">&times;</button>
+          </div>
+        `;
+        toast.querySelector("button").addEventListener("click", () => toast.remove());
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          setTimeout(() => toast.remove(), 300);
+        }, 5000);
+      }
+
+      function createTrendChart(canvasId, initialColor) {
+        const ctx = document.getElementById(canvasId).getContext("2d");
+        return new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: timeLabels,
+            datasets: [
+              {
+                label: "Usage %",
+                data: [],
+                borderColor: initialColor,
+                backgroundColor: initialColor + "26",
+                borderWidth: 2,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.3,
+                fill: true,
+              },
+              {
+                label: "Threshold %",
+                data: [],
+                borderColor: "#ef4444",
+                borderWidth: 1.2,
+                borderDash: [5, 5],
+                pointRadius: 0,
+                fill: false,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}%`,
+                },
+              },
+            },
+            scales: {
+              x: {
+                ticks: { maxTicksLimit: 6, color: cssVar("--text-muted"), font: { size: 11 } },
+                grid: { color: cssVar("--grid-color") },
+              },
+              y: {
+                min: 0,
+                max: 100,
+                ticks: {
+                  stepSize: 25,
+                  color: cssVar("--text-muted"),
+                  font: { size: 11 },
+                  callback: (v) => `${v}%`,
+                },
+                grid: { color: cssVar("--grid-color") },
+              },
+            },
+          },
+        });
+      }
+
+      const cpuChart = createTrendChart("cpuChart", cssVar("--accent"));
+      const ramChart = createTrendChart("ramChart", cssVar("--accent-2"));
+
+      function refreshChartTheme() {
+        const accent = cssVar("--accent");
+        const accent2 = cssVar("--accent-2");
+        const muted = cssVar("--text-muted");
+        const grid = cssVar("--grid-color");
+        const danger = cssVar("--danger");
+
+        [
+          [cpuChart, accent],
+          [ramChart, accent2],
+        ].forEach(([chart, color]) => {
+          chart.data.datasets[0].borderColor = color;
+          chart.data.datasets[0].backgroundColor = color + "26";
+          chart.data.datasets[1].borderColor = danger;
+          chart.options.scales.x.ticks.color = muted;
+          chart.options.scales.y.ticks.color = muted;
+          chart.options.scales.x.grid.color = grid;
+          chart.options.scales.y.grid.color = grid;
+          chart.update("none");
+        });
+      }
+
+      function updateCharts() {
+        cpuChart.data.labels = timeLabels;
+        cpuChart.data.datasets[0].data = cpuPoints;
+        cpuChart.data.datasets[1].data = cpuPoints.map(() => cpuThreshold);
+        cpuChart.update("none");
+
+        ramChart.data.labels = timeLabels;
+        ramChart.data.datasets[0].data = ramPoints;
+        ramChart.data.datasets[1].data = ramPoints.map(() => ramThreshold);
+        ramChart.update("none");
+      }
+
+      function pushChartPoint(timestamp, cpuPct, ramPct) {
+        const label = formatTimeLabel(timestamp);
+        if (timeLabels.length > 0 && timeLabels[timeLabels.length - 1] === label) {
+          cpuPoints[cpuPoints.length - 1] = cpuPct;
+          ramPoints[ramPoints.length - 1] = ramPct;
+        } else {
+          timeLabels.push(label);
+          cpuPoints.push(cpuPct);
+          ramPoints.push(ramPct);
+          if (timeLabels.length > MAX_POINTS) {
+            timeLabels.shift();
+            cpuPoints.shift();
+            ramPoints.shift();
+          }
+        }
+        updateCharts();
+      }
+
+      function applyTheme(theme) {
+        const valid = ["cyber-dark", "nord", "terminal-green"];
+        const chosen = valid.includes(theme) ? theme : "cyber-dark";
+        document.documentElement.setAttribute("data-theme", chosen);
+        localStorage.setItem(THEME_KEY, chosen);
+
+        document.querySelectorAll(".theme-switch-btn").forEach((btn) => {
+          btn.classList.toggle("theme-btn-active", btn.dataset.themeBtn === chosen);
+        });
+        refreshChartTheme();
+      }
+
+      document.querySelectorAll(".theme-switch-btn").forEach((btn) => {
+        btn.addEventListener("click", () => applyTheme(btn.dataset.themeBtn));
+      });
+      applyTheme(localStorage.getItem(THEME_KEY) || "cyber-dark");
+
+      function barColorFor(pct, threshold, defaultVar) {
+        if (pct >= threshold) return cssVar("--danger");
+        if (pct >= threshold * 0.8) return cssVar("--warning");
+        return cssVar(defaultVar);
+      }
+
+      function renderSystem(sys) {
+        if (!sys) return;
+        document.getElementById("hostBadge").textContent = `host: ${sys.hostname || "localhost"}`;
+        document.getElementById("lastUpdatedLabel").textContent = `Last sync: ${formatTimeLabel(sys.timestamp)}`;
+
+        const cpuPct = Number(sys.cpu?.percent ?? 0);
+        document.getElementById("cpuValue").textContent = `${cpuPct.toFixed(1)}%`;
+        document.getElementById("cpuChartNow").textContent = `${cpuPct.toFixed(1)}%`;
+        document.getElementById("cpuCores").textContent = `${sys.cpu?.physical_cores ?? "-"}P / ${sys.cpu?.logical_cores ?? "-"}L cores`;
+        document.getElementById("cpuThreshBadge").textContent = `Alert >= ${cpuThreshold}%`;
+        const cpuBar = document.getElementById("cpuBar");
+        cpuBar.style.width = `${Math.min(100, cpuPct)}%`;
+        cpuBar.style.backgroundColor = barColorFor(cpuPct, cpuThreshold, "--accent");
+        const cpuState = document.getElementById("cpuStateLabel");
+        cpuState.textContent = cpuPct >= cpuThreshold ? "Threshold Exceeded" : "Normal";
+        cpuState.style.color = cpuPct >= cpuThreshold ? cssVar("--danger") : cssVar("--text-muted");
+
+        const tempEl = document.getElementById("cpuTempBadge");
+        const tempC = sys.cpu?.temp_c;
+        if (tempC !== null && tempC !== undefined) {
+          tempEl.textContent = `${Number(tempC).toFixed(1)}°C`;
+          tempEl.classList.remove("hidden");
+          tempEl.style.color = tempC >= 80 ? cssVar("--danger") : tempC >= 70 ? cssVar("--warning") : cssVar("--accent");
+        } else {
+          tempEl.classList.add("hidden");
+        }
+
+        const ramPct = Number(sys.ram?.percent ?? 0);
+        document.getElementById("ramValue").textContent = `${ramPct.toFixed(1)}%`;
+        document.getElementById("ramChartNow").textContent = `${ramPct.toFixed(1)}%`;
+        document.getElementById("ramDetail").textContent = `${sys.ram?.used_gb ?? "--"} / ${sys.ram?.total_gb ?? "--"} GB`;
+        document.getElementById("ramThreshBadge").textContent = `Alert >= ${ramThreshold}%`;
+        const ramBar = document.getElementById("ramBar");
+        ramBar.style.width = `${Math.min(100, ramPct)}%`;
+        ramBar.style.backgroundColor = barColorFor(ramPct, ramThreshold, "--accent-2");
+        const ramState = document.getElementById("ramStateLabel");
+        ramState.textContent = ramPct >= ramThreshold ? "Threshold Exceeded" : "Normal";
+        ramState.style.color = ramPct >= ramThreshold ? cssVar("--danger") : cssVar("--text-muted");
+
+        const diskPct = Number(sys.disk?.percent ?? 0);
+        const diskTotal = Number(sys.disk?.total_gb ?? 0);
+        const diskUsed = Number(sys.disk?.used_gb ?? 0);
+        document.getElementById("diskValue").textContent = `${diskPct.toFixed(1)}%`;
+        document.getElementById("diskPathBadge").textContent = sys.disk?.path || "/";
+        document.getElementById("diskDetail").textContent = `${diskUsed} / ${diskTotal} GB`;
+        document.getElementById("diskFreeLabel").textContent = `${Math.max(0, diskTotal - diskUsed).toFixed(1)} GB free`;
+        const diskBar = document.getElementById("diskBar");
+        diskBar.style.width = `${Math.min(100, diskPct)}%`;
+        diskBar.style.backgroundColor = barColorFor(diskPct, 90, "--success");
+
+        pushChartPoint(sys.timestamp, cpuPct, ramPct);
+      }
+
+      function statusBadgeHtml(status) {
+        const s = String(status || "unknown").toLowerCase();
+        const styles = {
+          running: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+          restarting: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+          paused: "bg-sky-500/15 text-sky-400 border-sky-500/30",
+          exited: "bg-rose-500/15 text-rose-400 border-rose-500/30",
+          dead: "bg-rose-500/15 text-rose-400 border-rose-500/30",
+        };
+        const cls = styles[s] || "bg-slate-500/15 text-slate-300 border-slate-500/30";
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${cls} mono">
+          <span class="w-1.5 h-1.5 rounded-full bg-current"></span>${escapeHtml(s)}
+        </span>`;
+      }
+
+      function renderContainersTable() {
+        const tbody = document.getElementById("containersTableBody");
+        const query = document.getElementById("containerSearch").value.trim().toLowerCase();
+
+        if (!dockerAvailable) {
+          tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-xs theme-muted">Docker container list unavailable while daemon is disconnected.</td></tr>`;
+          return;
+        }
+
+        const filtered = latestContainers.filter((c) => {
+          if (containerFilter === "running" && c.status !== "running") return false;
+          if (containerFilter === "stopped" && c.status === "running") return false;
+          if (query) {
+            const hay = `${c.name} ${c.image} ${c.id}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-xs theme-muted">No containers match the current filter.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map(
+            (c) => `
+          <tr class="hover:bg-white/[0.02] transition">
+            <td class="py-3 px-3">
+              <div class="font-medium">${escapeHtml(c.name)}</div>
+              <div class="text-[11px] theme-muted mono">${escapeHtml(c.id)}</div>
+            </td>
+            <td class="py-3 px-3 text-xs theme-muted mono">${escapeHtml(c.image)}</td>
+            <td class="py-3 px-3">${statusBadgeHtml(c.status)}</td>
+            <td class="py-3 px-3 text-xs theme-muted mono">${escapeHtml(c.uptime)}</td>
+          </tr>`
+          )
+          .join("");
+      }
+
+      function renderDocker(docker) {
+        if (!docker) return;
+        dockerAvailable = Boolean(docker.available);
+        latestContainers = docker.containers || [];
+
+        const warningBox = document.getElementById("dockerWarning");
+        const statusBadge = document.getElementById("dockerStatusBadge");
+
+        if (!dockerAvailable) {
+          warningBox.classList.remove("hidden");
+          document.getElementById("dockerWarningText").textContent = docker.error || "Unable to reach Docker daemon.";
+          document.getElementById("dockerRunningValue").textContent = "N/A";
+          document.getElementById("dockerTotalLabel").textContent = "Total: --";
+          document.getElementById("dockerStoppedLabel").textContent = "Stopped: --";
+          statusBadge.textContent = "Unavailable";
+          statusBadge.style.color = cssVar("--warning");
+        } else {
+          warningBox.classList.add("hidden");
+          const sum = docker.summary || { running: 0, total: 0, stopped: 0 };
+          document.getElementById("dockerRunningValue").textContent = `${sum.running} / ${sum.total}`;
+          document.getElementById("dockerTotalLabel").textContent = `Total: ${sum.total}`;
+          document.getElementById("dockerStoppedLabel").textContent = `Stopped: ${sum.stopped}`;
+          statusBadge.textContent = "Connected";
+          statusBadge.style.color = cssVar("--success");
+        }
+
+        renderContainersTable();
+      }
+
+      function severityBadgeHtml(severity) {
+        const sev = String(severity || "info").toLowerCase();
+        const map = {
+          critical: "bg-rose-500/15 text-rose-400 border-rose-500/30",
+          warning: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+          recovery: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+          info: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30",
+        };
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium border ${map[sev] || map.info} uppercase mono">${escapeHtml(sev)}</span>`;
+      }
+
+      function renderAlerts(alerts) {
+        const tbody = document.getElementById("alertsTableBody");
+        if (!alerts || alerts.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs theme-muted">No alerts recorded yet.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = alerts
+          .map((a) => {
+            const whClass = a.webhook_sent
+              ? "text-emerald-400"
+              : "theme-muted";
+            return `
+            <tr class="hover:bg-white/[0.02] transition">
+              <td class="py-2.5 px-3 text-xs theme-muted mono whitespace-nowrap">${escapeHtml(formatTimestamp(a.timestamp))}</td>
+              <td class="py-2.5 px-3">${severityBadgeHtml(a.severity)}</td>
+              <td class="py-2.5 px-3 text-xs mono">${escapeHtml(a.source)}</td>
+              <td class="py-2.5 px-3 text-xs">${escapeHtml(a.message)}</td>
+              <td class="py-2.5 px-3 text-xs mono ${whClass}">${escapeHtml(a.webhook_status)}</td>
+            </tr>`;
+          })
+          .join("");
+      }
+
+      function applySettingsState(settings, forceInputs = false) {
+        if (!settings) return;
+        cpuThreshold = Number(settings.cpu_threshold ?? 90);
+        ramThreshold = Number(settings.ram_threshold ?? 90);
+        const modalClosed = document.getElementById("settingsModal").classList.contains("hidden");
+        if (forceInputs || modalClosed) {
+          document.getElementById("webhookInput").value = settings.alert_webhook_url || "";
+          document.getElementById("cpuThreshInput").value = cpuThreshold;
+          document.getElementById("ramThreshInput").value = ramThreshold;
+        }
+      }
+      document.getElementById("containerSearch").addEventListener("input", renderContainersTable);
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          containerFilter = btn.dataset.filter;
+          document.querySelectorAll(".filter-btn").forEach((b) => {
+            b.classList.toggle("theme-btn-active", b === btn);
+          });
+          renderContainersTable();
+        });
+      });
+      const modal = document.getElementById("settingsModal");
+      const settingsStatus = document.getElementById("settingsStatus");
+
+      function openModal() {
+        settingsStatus.classList.add("hidden");
+        modal.classList.remove("hidden");
+      }
+      function closeModal() {
+        modal.classList.add("hidden");
+      }
+
+      document.getElementById("openSettingsBtn").addEventListener("click", openModal);
+      document.getElementById("closeSettingsBtn").addEventListener("click", closeModal);
+      document.getElementById("cancelSettingsBtn").addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = {
+          alert_webhook_url: document.getElementById("webhookInput").value.trim(),
+          cpu_threshold: Number(document.getElementById("cpuThreshInput").value),
+          ram_threshold: Number(document.getElementById("ramThreshInput").value),
+        };
+
+        try {
+          const res = await fetch("/api/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const saved = await res.json();
+          applySettingsState(saved);
+          updateCharts();
+          closeModal();
+          showToast("Settings Saved", `CPU >= ${saved.cpu_threshold}%, RAM >= ${saved.ram_threshold}%`, "info");
+        } catch (err) {
+          settingsStatus.textContent = `Failed to save settings: ${err.message}`;
+          settingsStatus.className = "text-xs rounded-lg px-3 py-2 bg-rose-500/15 text-rose-300";
+          settingsStatus.classList.remove("hidden");
+        }
+      });
+      document.getElementById("testAlertBtn").addEventListener("click", async () => {
+        try {
+          const res = await fetch("/api/alerts/test", { method: "POST" });
+          const data = await res.json();
+          if (data.alert) {
+            showToast(`Test Alert (${data.alert.webhook_status})`, data.alert.message, "info");
+            const listRes = await fetch("/api/alerts");
+            const listData = await listRes.json();
+            renderAlerts(listData.alerts);
+          }
+        } catch (err) {
+          showToast("Test Alert Failed", err.message, "critical");
+        }
+      });
+
+      document.getElementById("clearAlertsBtn").addEventListener("click", async () => {
+        try {
+          await fetch("/api/alerts", { method: "DELETE" });
+          renderAlerts([]);
+          showToast("Alert History Cleared", "All alert entries removed from SQLite.", "info");
+        } catch (err) {
+          showToast("Clear Failed", err.message, "critical");
+        }
+      });
+      async function bootstrap() {
+        try {
+          const histRes = await fetch("/api/history?minutes=5");
+          if (histRes.ok) {
+            const hist = await histRes.json();
+            const points = (hist.points || []).slice(-MAX_POINTS);
+            points.forEach((p) => {
+              timeLabels.push(formatTimeLabel(p.timestamp));
+              cpuPoints.push(Number(p.cpu_percent));
+              ramPoints.push(Number(p.ram_percent));
+            });
+            updateCharts();
+          }
+        } catch (_) {}
+
+        connectStream();
+      }
+
+      function setSseIndicator(state) {
+        const dot = document.getElementById("sseDot");
+        const text = document.getElementById("sseText");
+        if (state === "live") {
+          dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+          text.textContent = "Live (SSE 2s)";
+        } else if (state === "reconnecting") {
+          dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+          text.textContent = "Reconnecting...";
+        } else {
+          dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+          text.textContent = "Connecting...";
+        }
+      }
+
+      function connectStream() {
+        setSseIndicator("connecting");
+        const source = new EventSource("/api/stream");
+
+        source.onopen = () => setSseIndicator("live");
+
+        source.onmessage = (event) => {
+          setSseIndicator("live");
+          const data = JSON.parse(event.data);
+          applySettingsState(data.settings);
+          renderSystem(data.system);
+          renderDocker(data.docker);
+          renderAlerts(data.alerts);
+
+          if (Array.isArray(data.new_alerts)) {
+            data.new_alerts.forEach((a) => {
+              showToast(`Alert: ${a.source}`, a.message, a.severity);
+            });
+          }
+        };
+
+        source.onerror = () => {
+          setSseIndicator("reconnecting");
+        };
+      }
+
+      bootstrap();
+    })();
+  </script>
+</body>
+</html>

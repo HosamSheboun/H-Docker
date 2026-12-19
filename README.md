@@ -10,7 +10,7 @@
 
 - **Real-Time Alerts & History:** it tracks container crashes (`running`--> `exited`/`dead`), recoveries, and configurable CPU/RAM thresholds. Sends async JSON webhooks to Discord, Telegram, or any webhook endpoint and logs events in SQLite (`metrics.db` with WAL mode).
 
-- **Theme Switcher:** just another feature to make it cool it Switches between **Cyber Dark**, **Nord**, and **Terminal Green**, persisted in `localStorage`.
+- **Theme Switcher:** just another feature to make it cool it Switches between **Cyber Dark**, **Nord**, and **Terminal Green**, persisted in `localStorage`. my own favourite is what i call it terminal green wich looks like hacking terminal, but please be carefull maby ur eyes will hurt of awsomeness :).
 
 ## Setup on Raspberry Pi 5 (64-bit OS Lite) - Docker Compose
 
@@ -54,15 +54,15 @@
 
 ## Project Structure
 
-├── backend/
-│   ├── main.py             # FastAPI app, SSE /api/stream, REST endpoints
-│   ├── metrics.py          # psutil hardware & Pi thermal collector
-│   ├── docker_monitor.py   # Docker SDK wrapper with safe fallback
-│   └── alerts.py           # State-change detector, SQLite (WAL) & webhook sender
-├── frontend/
-│   └── index.html          # Single-page Tailwind + Chart.js dashboard
-├── requirements.txt
-├── Dockerfile
-├── docker-compose.yml
-├── .env.example
-└── README.md
+backend/
+---main.py             # FastAPI app, SSE /api/stream, REST endpoints
+---metrics.py          # psutil hardware & Pi thermal collector
+---docker_monitor.py   # Docker SDK wrapper with safe fallback
+---alerts.py           # State-change detector, SQLite (WAL) & webhook sender
+frontend/
+---index.html          # Single-page Tailwind + Chart.js dashboard
+requirements.txt
+Dockerfile
+docker-compose.yml
+.env.example
+README.md
