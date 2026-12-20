@@ -75,8 +75,8 @@ https://github.com/Iris408/pulse-monitoring
 
 ## How did i use AI:
 
-- It helped me understand the concepts of the projects done by the creators from the link above
-- It gave me examples to work with with understanding the use and funcunality of new libraries to me
-- Debugging 4 bugs from main.py and 2 bugy from alerts.py and understod them
-- The AI did not build the project by it's self and i structurized the idea and coded and learned and explored during my exams and away from my parents for almost 3 months have mercy on me and give me more than u think i should be given
-- Without AI i wouldn't easily learnt or achived my goals so please do not see me as loser or a vibe coder ;( i worked hard and i need somthing that at least gives me dopamine to continue please
+- It helped me understand the concepts of the projects done by the creators from the link above.
+- It gave me examples to work with with understanding the use and funcunality of new libraries to me.
+- Debugging 4 bugs from main.py and 2 bugs from alerts.py and understod them.
+- The AI did not build the project by it's self and i structurized the idea and coded and learned and explored during my exams and away from my parents for almost 3 months have mercy on me and give me more than u think i should be given.
+- Without AI i wouldn't easily learnt or achived my goals so please do not see me as loser or a vibe coder ;( i worked hard and i need somthing that at least gives me dopamine to continue please.
