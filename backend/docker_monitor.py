@@ -9,7 +9,6 @@ from docker.errors import DockerException
 
 DOCKER_SOCKET_PATH = "/var/run/docker.sock"
 
-
 def _parse_iso_datetime(value: str | None) -> datetime | None:
     """Parse Docker's RFC3339Nano timestamp safely."""
     if not value or value.startswith("0001-01-01"):

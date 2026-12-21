@@ -12,7 +12,6 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 DEFAULT_DB_PATH = Path(os.getenv("METRICS_DB_PATH", "metrics.db"))
 
-
 def _env_float(name: str, default: float) -> float:
     raw = os.getenv(name, "").strip()
     if not raw:
@@ -21,7 +20,6 @@ def _env_float(name: str, default: float) -> float:
         return max(1.0, min(100.0, float(raw)))
     except ValueError:
         return default
-
 
 class AlertManager:
     """Persists metrics & alerts in SQLite and dispatches state-transition webhooks."""
@@ -348,7 +346,6 @@ class AlertManager:
                     "message": f"CPU usage recovered to {cpu_pct:.1f}% (below {cpu_thresh:.0f}%).",
                 }
             )
-
         ram_pct = metrics["ram"]["percent"]
         if not self._ram_high and ram_pct >= ram_thresh:
             self._ram_high = True
@@ -372,7 +369,6 @@ class AlertManager:
                     "message": f"RAM usage recovered to {ram_pct:.1f}% (below {ram_thresh:.0f}%).",
                 }
             )
-
         if docker_data.get("available"):
             current_states: dict[str, str] = {}
             for container in docker_data.get("containers", []):
@@ -406,9 +402,7 @@ class AlertManager:
                             "message": f"Container '{name}' is back up and running.",
                         }
                     )
-
             self._container_states = current_states
-
         created_alerts: list[dict[str, Any]] = []
         for event in pending_events:
             sent, status = await self._send_webhook(webhook_url, event)
@@ -423,5 +417,4 @@ class AlertManager:
                     webhook_status=status,
                 )
             )
-
         return created_alerts
