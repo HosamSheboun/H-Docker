@@ -15,62 +15,73 @@
 ## Setup on Raspberry Pi 5 (64-bit OS Lite) - Docker Compose
 
 1. Install Docker Engine & Compose plugin (if not installed yet):
-
+   ```sh
    curl -fsSL https://get.docker.com | sh
    sudo usermod -aG docker $USER
    newgrp docker
-
+   ```
 2. (Optional) but u do not need to configure alerts by copying `.env.example` to `.env`:
-
+   ```sh
    cp .env.example .env
    nano .env
-
+   ```
 3. Then Build and launch **H Docker** (`python:3.12-slim` pulls `linux/arm64` automatically):
-
+   ```sh
    docker compose up -d --build
-
+   ```
 4. Open the dashboard from any browser on your network (my favourite tip to u once it is about having a server is by using tailscale really is a game changer)
-   - `http://raspberrypi.local:8000` or `http://YOURPIIP:8000`
-
+   ```sh
+   `http://raspberrypi.local:8000` or `http://YOURPIIP:8000`
+   ```
 ## Serup for PC (Bare Metal Python on Raspberry Pi OS Lite / Local Dev)
 
 1. Install Python `venv` support on Raspberry Pi OS Lite (only needed once on Lite OS):
-
+   ```sh
    sudo apt update && sudo apt install -y python3-venv
-
+   ```
 2. Create a virtual environment and install dependencies:
-
+   ```sh
    python3 -m venv .venv
    source .venv/bin/activate
    pip install -r requirements.txt
 
    *(On Windows PowerShell, use this: `python -m venv .venv` and `.\.venv\Scripts\Activate.ps1`.)*
-
+   ```
 3. Run the FastAPI server bound to all interfaces (`0.0.0.0`):
 
+   ```sh
    uvicorn backend.main:app --host 0.0.0.0 --port 8000
+   ```
+4. Then u can open open:
 
-4. Then u can open open `http://YOURPIIP:8000` (or `http://localhost:8000` locally).
+   ```sh
+   `http://YOURPIIP:8000` (or `http://localhost:8000` locally).
+   ```
 
 ## Project Structure
-
+```sh
 backend/
 ---main.py             # FastAPI app, SSE /api/stream, REST endpoints
----metrics.py          # psutil hardware & Pi thermal collector
+---metrics.py          # psutil hardware and Pi thermal collector
 ---docker_monitor.py   # Docker SDK wrapper with safe fallback
----alerts.py           # State-change detector, SQLite (WAL) & webhook sender
+---alerts.py           # State change detector and SQLite (WAL) that sends also webhook alerts
+
 frontend/
----index.html          # Single-page Tailwind + Chart.js dashboard
+---index.html          # One page Tailwind + Chart.js dashboard
+
+main folder/
 requirements.txt
 Dockerfile
 docker-compose.yml
 .env.example
 README.md
-
+```
 ## Thanks to them and thier repo now i understand:
 
 https://github.com/zjesko/fastapi-monitoring
+
 https://github.com/topics/monitoring-dashboard
+
 https://github.com/Iris408/pulse-monitoring
 
 ## How did i use AI:
@@ -78,5 +89,5 @@ https://github.com/Iris408/pulse-monitoring
 - It helped me understand the concepts of the projects done by the creators from the link above.
 - It gave me examples to work with with understanding the use and funcunality of new libraries to me.
 - Debugging 4 bugs from main.py and 2 bugs from alerts.py and understod them.
-- The AI did not build the project by it's self and i structurized the idea and coded and learned and explored during my exams and away from my parents for almost 3 months have mercy on me and give me more than u think i should be given.
-- Without AI i wouldn't easily learnt or achived my goals so please do not see me as loser or a vibe coder ;( i worked hard and i need somthing that at least gives me dopamine to continue please.
+- The AI did not build the project by it's self and i structurized the idea and coded and learned and explored during my exams and away from my parents in an another country alone for almost 5 months have mercy on me and give me more than u think i should be given please.
+- Without AI i wouldn't easily learnt or achived my goals so please do not see me as loser or a vibe coder ;( i worked hard and AI explained to me easily
