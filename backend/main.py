@@ -23,6 +23,7 @@ class SettingsUpdate(BaseModel):
     alert_webhook_url: str | None = None
     cpu_threshold: float | None = Field(default=None, ge=1.0, le=100.0)
     ram_threshold: float | None = Field(default=None, ge=1.0, le=100.0)
+    poll_interval: float | None = Field(default=None, ge=1.0, le=60.0)
 
 class MonitorService:
     """Coordinates periodic sampling, SQLite logging, alerts, and SSE fan-out."""
@@ -67,7 +68,11 @@ class MonitorService:
                 raise
             except Exception as exc:
                 print(f"[H Docker] Collector loop error: {exc}")
-            await asyncio.sleep(POLL_INTERVAL_SECONDS)
+            
+            # Get current poll interval from settings
+            settings = self.alerts.get_settings()
+            poll_interval = settings.get("poll_interval", POLL_INTERVAL_SECONDS)
+            await asyncio.sleep(poll_interval)
 
     def start(self) -> None:
         if self._task is None:
@@ -102,6 +107,23 @@ app = FastAPI(
 @app.get("/", include_in_schema=False)
 async def serve_dashboard() -> FileResponse:
     return FileResponse(FRONTEND_INDEX)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def serve_favicon() -> FileResponse:
+    """Serve the favicon.ico file."""
+    favicon_path = BASE_DIR / "frontend" / "favicon.ico"
+    if favicon_path.exists():
+        return FileResponse(favicon_path)
+    # Return a simple SVG favicon if file doesn't exist
+    from fastapi.responses import Response
+    svg_icon = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="4" width="7" height="6" rx="1" fill="#22d3ee"/>
+        <rect x="14" y="4" width="7" height="6" rx="1" fill="#22d3ee"/>
+        <rect x="3" y="14" width="7" height="6" rx="1" fill="#22d3ee"/>
+        <path d="M14 17h7M17.5 13.5v7" stroke="#22d3ee"/>
+    </svg>'''
+    return Response(content=svg_icon, media_type="image/svg+xml")
 
 @app.get("/api/health")
 async def health_check() -> dict[str, str]:
@@ -148,6 +170,7 @@ async def update_settings(payload: SettingsUpdate) -> dict[str, Any]:
         alert_webhook_url=payload.alert_webhook_url,
         cpu_threshold=payload.cpu_threshold,
         ram_threshold=payload.ram_threshold,
+        poll_interval=payload.poll_interval,
     )
     if monitor.latest_snapshot is not None:
         monitor.latest_snapshot["settings"] = updated

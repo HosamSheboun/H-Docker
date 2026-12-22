@@ -84,6 +84,7 @@ class AlertManager:
                 "alert_webhook_url": os.getenv("ALERT_WEBHOOK_URL", "").strip(),
                 "cpu_threshold": str(_env_float("CPU_THRESHOLD", 90.0)),
                 "ram_threshold": str(_env_float("RAM_THRESHOLD", 90.0)),
+                "poll_interval": str(max(1.0, min(60.0, float(os.getenv("POLL_INTERVAL", "2.0"))))),
             }
             for key, value in defaults.items():
                 conn.execute(
@@ -99,6 +100,7 @@ class AlertManager:
             "alert_webhook_url": data.get("alert_webhook_url", ""),
             "cpu_threshold": float(data.get("cpu_threshold", 90.0)),
             "ram_threshold": float(data.get("ram_threshold", 90.0)),
+            "poll_interval": float(data.get("poll_interval", 2.0)),
         }
 
     def update_settings(
@@ -107,6 +109,7 @@ class AlertManager:
         alert_webhook_url: str | None = None,
         cpu_threshold: float | None = None,
         ram_threshold: float | None = None,
+        poll_interval: float | None = None,
     ) -> dict[str, Any]:
         updates: dict[str, str] = {}
         if alert_webhook_url is not None:
@@ -115,6 +118,8 @@ class AlertManager:
             updates["cpu_threshold"] = str(round(max(1.0, min(100.0, cpu_threshold)), 1))
         if ram_threshold is not None:
             updates["ram_threshold"] = str(round(max(1.0, min(100.0, ram_threshold)), 1))
+        if poll_interval is not None:
+            updates["poll_interval"] = str(round(max(1.0, min(60.0, poll_interval)), 1))
 
         if updates:
             with self._db() as conn:

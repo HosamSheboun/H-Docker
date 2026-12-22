@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>H Docker - Hardware Docker Status Dashboard</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
@@ -271,7 +273,7 @@
         <div class="flex items-center justify-between mb-3">
           <div>
             <h2 class="text-sm font-semibold">CPU Trend (Last 5 Minutes)</h2>
-            <p class="text-xs theme-muted">2-second live SSE sampling</p>
+            <p class="text-xs theme-muted">Live SSE sampling</p>
           </div>
           <span id="cpuChartNow" class="text-xs font-semibold px-2.5 py-1 rounded-lg theme-elevated mono">--%</span>
         </div>
@@ -284,7 +286,7 @@
         <div class="flex items-center justify-between mb-3">
           <div>
             <h2 class="text-sm font-semibold">RAM Trend (Last 5 Minutes)</h2>
-            <p class="text-xs theme-muted">2-second live SSE sampling</p>
+            <p class="text-xs theme-muted">Live SSE sampling</p>
           </div>
           <span id="ramChartNow" class="text-xs font-semibold px-2.5 py-1 rounded-lg theme-elevated mono">--%</span>
         </div>
@@ -335,11 +337,12 @@
               <th class="py-2.5 px-3">Image</th>
               <th class="py-2.5 px-3">Status</th>
               <th class="py-2.5 px-3">Uptime</th>
+              <th class="py-2.5 px-3">Ports</th>
             </tr>
           </thead>
           <tbody id="containersTableBody" class="divide-y" style="border-color: var(--border-color);">
             <tr>
-              <td colspan="4" class="py-8 text-center text-xs theme-muted">Waiting for container telemetry...</td>
+              <td colspan="5" class="py-8 text-center text-xs theme-muted">Waiting for container telemetry...</td>
             </tr>
           </tbody>
         </table>
@@ -430,6 +433,22 @@
               class="theme-input w-full rounded-xl px-3 py-2 text-sm mono"
             />
           </div>
+        </div>
+
+        <div>
+          <label for="pollIntervalInput" class="block text-xs font-medium theme-muted mb-1">Polling Interval (seconds)</label>
+          <input
+            id="pollIntervalInput"
+            type="number"
+            min="1"
+            max="60"
+            step="0.5"
+            required
+            class="theme-input w-full rounded-xl px-3 py-2 text-sm mono"
+          />
+          <p class="text-[11px] theme-muted mt-1">
+            Time between data updates (1-60 seconds). Lower values provide more frequent updates but increase resource usage.
+          </p>
         </div>
 
         <div id="settingsStatus" class="hidden text-xs rounded-lg px-3 py-2"></div>
@@ -729,7 +748,7 @@
         const query = document.getElementById("containerSearch").value.trim().toLowerCase();
 
         if (!dockerAvailable) {
-          tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-xs theme-muted">Docker container list unavailable while daemon is disconnected.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs theme-muted">Docker container list unavailable while daemon is disconnected.</td></tr>`;
           return;
         }
 
@@ -744,13 +763,27 @@
         });
 
         if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-xs theme-muted">No containers match the current filter.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs theme-muted">No containers match the current filter.</td></tr>`;
           return;
         }
 
         tbody.innerHTML = filtered
           .map(
-            (c) => `
+            (c) => {
+              // Format ports
+              let portsHtml = '-';
+              if (c.ports && c.ports.length > 0) {
+                portsHtml = c.ports.map(p => {
+                  const badge = p.type === 'tailscale' 
+                    ? '<span class="text-[10px] px-1 py-0.5 rounded bg-purple-500/15 text-purple-400 border border-purple-500/30 mono">TS</span>'
+                    : '';
+                  return `<div class="text-[11px] theme-muted mono flex items-center gap-1">
+                    ${escapeHtml(p.container_port)} → ${escapeHtml(p.host)} ${badge}
+                  </div>`;
+                }).join('');
+              }
+              
+              return `
           <tr class="hover:bg-white/[0.02] transition">
             <td class="py-3 px-3">
               <div class="font-medium">${escapeHtml(c.name)}</div>
@@ -759,7 +792,9 @@
             <td class="py-3 px-3 text-xs theme-muted mono">${escapeHtml(c.image)}</td>
             <td class="py-3 px-3">${statusBadgeHtml(c.status)}</td>
             <td class="py-3 px-3 text-xs theme-muted mono">${escapeHtml(c.uptime)}</td>
-          </tr>`
+            <td class="py-3 px-3">${portsHtml}</td>
+          </tr>`;
+            }
           )
           .join("");
       }
@@ -832,11 +867,20 @@
         if (!settings) return;
         cpuThreshold = Number(settings.cpu_threshold ?? 90);
         ramThreshold = Number(settings.ram_threshold ?? 90);
+        const pollInterval = Number(settings.poll_interval ?? 2.0);
+        
         const modalClosed = document.getElementById("settingsModal").classList.contains("hidden");
         if (forceInputs || modalClosed) {
           document.getElementById("webhookInput").value = settings.alert_webhook_url || "";
           document.getElementById("cpuThreshInput").value = cpuThreshold;
           document.getElementById("ramThreshInput").value = ramThreshold;
+          document.getElementById("pollIntervalInput").value = pollInterval;
+        }
+        
+        // Update SSE indicator with current poll interval
+        const sseText = document.getElementById("sseText");
+        if (sseText && sseText.textContent.includes("Live")) {
+          sseText.textContent = `Live (SSE ${pollInterval}s)`;
         }
       }
       document.getElementById("containerSearch").addEventListener("input", renderContainersTable);
@@ -873,6 +917,7 @@
           alert_webhook_url: document.getElementById("webhookInput").value.trim(),
           cpu_threshold: Number(document.getElementById("cpuThreshInput").value),
           ram_threshold: Number(document.getElementById("ramThreshInput").value),
+          poll_interval: Number(document.getElementById("pollIntervalInput").value),
         };
 
         try {
@@ -886,7 +931,7 @@
           applySettingsState(saved);
           updateCharts();
           closeModal();
-          showToast("Settings Saved", `CPU >= ${saved.cpu_threshold}%, RAM >= ${saved.ram_threshold}%`, "info");
+          showToast("Settings Saved", `CPU >= ${saved.cpu_threshold}%, RAM >= ${saved.ram_threshold}%, Poll: ${saved.poll_interval}s`, "info");
         } catch (err) {
           settingsStatus.textContent = `Failed to save settings: ${err.message}`;
           settingsStatus.className = "text-xs rounded-lg px-3 py-2 bg-rose-500/15 text-rose-300";
@@ -935,12 +980,12 @@
         connectStream();
       }
 
-      function setSseIndicator(state) {
+      function setSseIndicator(state, pollInterval = 2.0) {
         const dot = document.getElementById("sseDot");
         const text = document.getElementById("sseText");
         if (state === "live") {
           dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-          text.textContent = "Live (SSE 2s)";
+          text.textContent = `Live (SSE ${pollInterval}s)`;
         } else if (state === "reconnecting") {
           dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
           text.textContent = "Reconnecting...";
@@ -957,8 +1002,9 @@
         source.onopen = () => setSseIndicator("live");
 
         source.onmessage = (event) => {
-          setSseIndicator("live");
           const data = JSON.parse(event.data);
+          const pollInterval = data.settings?.poll_interval ?? 2.0;
+          setSseIndicator("live", pollInterval);
           applySettingsState(data.settings);
           renderSystem(data.system);
           renderDocker(data.docker);

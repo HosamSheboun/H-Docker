@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 from datetime import datetime, timezone
 from typing import Any
+import psutil
 import docker
 from docker.errors import DockerException
 
@@ -65,6 +66,86 @@ def _compute_uptime(status: str, state: dict[str, Any]) -> str:
     if finished_at:
         return f"Exited {_format_duration((now - finished_at).total_seconds())} ago"
     return "-"
+
+
+def _get_host_ips() -> dict[str, str]:
+    """Get all host IP addresses including Tailscale IP if available."""
+    ips = {"host": None, "tailscale": None}
+    
+    try:
+        addrs = psutil.net_if_addrs()
+        for iface_name, iface_addrs in addrs.items():
+            for addr in iface_addrs:
+                if addr.family == 2:  # AF_INET (IPv4)
+                    ip = addr.address
+                    # Skip loopback
+                    if ip.startswith("127."):
+                        continue
+                    
+                    # Check if Tailscale (100.64.0.0/10 CGNAT range or tailscale interface)
+                    if iface_name.startswith("tailscale") or ip.startswith("100."):
+                        octets = ip.split(".")
+                        if len(octets) == 4:
+                            first_octet = int(octets[0])
+                            second_octet = int(octets[1])
+                            # 100.64.0.0/10 means first octet is 100 and second octet is 64-127
+                            if first_octet == 100 and 64 <= second_octet < 128:
+                                ips["tailscale"] = ip
+                                continue
+                    
+                    # Use first non-loopback IP as host IP
+                    if ips["host"] is None:
+                        ips["host"] = ip
+    except Exception:
+        pass
+    
+    return ips
+
+
+def _extract_port_mappings(container: Any, host_ips: dict[str, str]) -> list[dict[str, str]]:
+    """Extract container port mappings with host IP addresses."""
+    ports = []
+    
+    try:
+        attrs = container.attrs or {}
+        network_settings = attrs.get("NetworkSettings", {})
+        port_bindings = network_settings.get("Ports", {})
+        
+        if not port_bindings:
+            return ports
+        
+        for container_port, host_bindings in port_bindings.items():
+            if not host_bindings:
+                continue
+            
+            for binding in host_bindings:
+                host_ip = binding.get("HostIp", "0.0.0.0")
+                host_port = binding.get("HostPort", "")
+                
+                # If bound to 0.0.0.0, show actual host IPs
+                if host_ip == "0.0.0.0" or host_ip == "":
+                    if host_ips["host"]:
+                        ports.append({
+                            "container_port": container_port,
+                            "host": f"{host_ips['host']}:{host_port}",
+                            "type": "host"
+                        })
+                    if host_ips["tailscale"]:
+                        ports.append({
+                            "container_port": container_port,
+                            "host": f"{host_ips['tailscale']}:{host_port}",
+                            "type": "tailscale"
+                        })
+                else:
+                    ports.append({
+                        "container_port": container_port,
+                        "host": f"{host_ip}:{host_port}",
+                        "type": "specific"
+                    })
+    except Exception:
+        pass
+    
+    return ports
 
 class DockerMonitor:
     """Wraps the Docker SDK to list containers without raising on daemon errors."""
@@ -136,11 +217,9 @@ class DockerMonitor:
 
         containers: list[dict[str, Any]] = []
         running_count = 0
-
-
-
-
-
+        
+        # Get host IPs once for all containers
+        host_ips = _get_host_ips()
 
         for container in raw_containers:
             attrs = container.attrs or {}
@@ -154,6 +233,10 @@ class DockerMonitor:
                 if image_tags
                 else (attrs.get("Config", {}).get("Image") or container.short_id)
             )
+            
+            # Extract port mappings
+            port_mappings = _extract_port_mappings(container, host_ips)
+            
             containers.append(
                 {
                     "id": container.short_id,
@@ -161,15 +244,10 @@ class DockerMonitor:
                     "image": image_name,
                     "status": status,
                     "uptime": _compute_uptime(status, state),
+                    "ports": port_mappings,
                 }
             )
         
-
-
-
-
-
-
         containers.sort(key=lambda c: (0 if c["status"] == "running" else 1, c["name"]))
         total = len(containers)
 
@@ -182,4 +260,5 @@ class DockerMonitor:
                 "running": running_count,
                 "stopped": total - running_count,
             },
+            "host_ips": host_ips,
         }
