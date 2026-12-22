@@ -3,8 +3,10 @@
 from __future__ import annotations
 import asyncio
 import os
+import signal
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -37,6 +39,13 @@ class UpdateManager:
         )
         self._is_docker = Path("/.dockerenv").exists()
         self._update_task: asyncio.Task[None] | None = None
+        
+        # Validate git remote origin matches expected repository
+        self._expected_origin = os.getenv(
+            "UPDATE_REPO_URL", 
+            "https://github.com/HosamSheboun/H-Docker.git"
+        )
+        self._validate_remote_origin()
 
     def _run_git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         """Execute git command and return result."""
