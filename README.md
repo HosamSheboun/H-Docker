@@ -91,6 +91,7 @@ https://github.com/Iris408/pulse-monitoring
 - Debugging 4 bugs from main.py and 2 bugs from alerts.py and understod them.
 - The AI did not build the project by it's self and i structurized the idea and coded and learned and explored during my exams and away from my parents in an another country alone for almost 5 months have mercy on me and give me more than u think i should be given please.
 - Without AI i wouldn't easily learnt or achived my goals so please do not see me as loser or a vibe coder ;( i worked hard and AI explained to me easily
+- I expermented this project with an ai model to make a feature i coouldn't understand how it works and it done a great job and i am not proud that i used ai for that and i wish i didn't but anyway i promess that this feature was improtant and it was about getting the ip address of the server and merging ith the ports to have a ready link to open instead of needing to grab the ip and the port everytimg the network changes or somthing and also shows another version of that for tailscale please i just needed that i hated every time i test something then i go through this loop and i couldn't link or do that by my own, sorry. and by the way i hated what it done to commits so another sorry for that.
 
 ## Just to track my plan i am tring to add these features:
 - Show docker containers ports with ip + tailscale ip if exists
