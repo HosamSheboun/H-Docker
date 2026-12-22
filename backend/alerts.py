@@ -77,6 +77,18 @@ class AlertManager:
                     key TEXT PRIMARY KEY,
                     value TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS updates (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    timestamp TEXT NOT NULL,
+                    from_commit TEXT NOT NULL,
+                    to_commit TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    error_message TEXT,
+                    duration_seconds REAL
+                );
+                CREATE INDEX IF NOT EXISTS idx_updates_timestamp
+                    ON updates(timestamp DESC);
                 """
             )
 

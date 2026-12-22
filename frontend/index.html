@@ -1054,6 +1054,7 @@
 
       // Update Management
       let updateCheckInterval = null;
+      let updatePollInterval = null;
       let updateStatus = { state: "idle", update_available: false };
 
       async function checkForUpdates(showNotification = false) {
@@ -1117,6 +1118,12 @@
       }
 
       function closeUpdateModal() {
+        // Clear any active polling
+        if (updatePollInterval) {
+          clearInterval(updatePollInterval);
+          updatePollInterval = null;
+        }
+        
         document.getElementById("updateModal").classList.add("hidden");
       }
 
@@ -1179,6 +1186,11 @@
         const error = document.getElementById("updateError");
         const progress = document.getElementById("updateProgress");
         
+        // Clear any existing polling first
+        if (updatePollInterval) {
+          clearInterval(updatePollInterval);
+        }
+        
         btn.disabled = true;
         btn.textContent = "Starting...";
         error.classList.add("hidden");
@@ -1189,8 +1201,15 @@
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           
           // Start polling for status
-          const pollInterval = setInterval(pollUpdateStatus, 500);
-          setTimeout(() => clearInterval(pollInterval), 120000); // Stop after 2 minutes
+          updatePollInterval = setInterval(pollUpdateStatus, 500);
+          
+          // Also stop after 2 minutes as safety
+          setTimeout(() => {
+            if (updatePollInterval) {
+              clearInterval(updatePollInterval);
+              updatePollInterval = null;
+            }
+          }, 120000);
         } catch (err) {
           error.textContent = `Failed to start update: ${err.message}`;
           error.classList.remove("hidden");

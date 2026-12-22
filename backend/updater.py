@@ -47,6 +47,32 @@ class UpdateManager:
         )
         self._validate_remote_origin()
 
+    def _validate_remote_origin(self) -> None:
+        """Ensure origin remote matches expected repository URL."""
+        if not self._is_git_repo():
+            return
+        
+        try:
+            result = self._run_git("remote", "get-url", "origin", check=False)
+            if result.returncode != 0:
+                return
+            
+            actual_origin = result.stdout.strip()
+            
+            # Normalize URLs for comparison (handle .git suffix, trailing slashes)
+            actual = actual_origin.rstrip('/').rstrip('.git')
+            expected = self._expected_origin.rstrip('/').rstrip('.git')
+            
+            if actual != expected:
+                print(
+                    f"[UpdateManager] Warning: Git remote origin mismatch. "
+                    f"Expected: {expected}, Got: {actual}. "
+                    f"Set UPDATE_REPO_URL env var if intentional."
+                )
+        except RuntimeError as exc:
+            # Log warning but don't block app startup
+            print(f"[UpdateManager] Warning: {exc}")
+
     def _run_git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
         """Execute git command and return result."""
         try:
@@ -171,14 +197,18 @@ class UpdateManager:
         if self._update_task and not self._update_task.done():
             return {"error": "Update already in progress"}
 
+        # Set state before creating task to avoid race condition
+        self._status.state = "downloading"
+        self._status.progress = 0
+        self._status.error = None
+        
         self._update_task = asyncio.create_task(self._install_update_impl())
         return self.get_status()
 
     async def _install_update_impl(self) -> None:
         """Implementation of update installation."""
-        self._status.state = "downloading"
-        self._status.progress = 0
-        self._status.error = None
+        start_time = time.time()
+        from_commit = self._status.current_commit
 
         try:
             if not self._is_git_repo():
@@ -202,6 +232,7 @@ class UpdateManager:
             self._status.progress = 40
             self._run_git("pull", "origin", branch)
 
+            to_commit = self._get_current_commit()[:7]
             self._status.progress = 60
 
             # Check if requirements.txt changed
@@ -225,12 +256,20 @@ class UpdateManager:
 
             self._status.state = "complete"
             self._status.progress = 100
-            self._status.current_commit = self._get_current_commit()[:7]
+            self._status.current_commit = to_commit
+            
+            # Record successful update to database
+            duration = time.time() - start_time
+            self._record_update(from_commit, to_commit, "complete", None, duration)
 
         except RuntimeError as exc:
             self._status.state = "failed"
             self._status.error = str(exc)
             self._status.progress = 0
+            
+            # Record failed update to database
+            duration = time.time() - start_time
+            self._record_update(from_commit, self._status.latest_commit, "failed", str(exc), duration)
 
     def _check_file_changed(self, filename: str) -> bool:
         """Check if file changed in last pull."""
@@ -271,14 +310,49 @@ class UpdateManager:
             raise RuntimeError(f"Failed to install dependencies: {exc}") from exc
 
     async def _restart_application(self) -> None:
-        """Restart the application process."""
-        # Schedule exit after response is sent
+        """Restart the application process gracefully."""
+        # Schedule graceful shutdown after response is sent
+        # Send SIGTERM to self - FastAPI will handle it gracefully
         # The service manager (systemd, supervisor, etc.) should restart it
         def restart_later():
-            os._exit(0)
+            os.kill(os.getpid(), signal.SIGTERM)
 
         loop = asyncio.get_event_loop()
         loop.call_later(2.0, restart_later)
+
+    def _record_update(
+        self, 
+        from_commit: str, 
+        to_commit: str, 
+        status: str, 
+        error: str | None = None,
+        duration: float = 0
+    ) -> None:
+        """Record update attempt to database."""
+        try:
+            # Import here to avoid circular dependency at module level
+            from backend.alerts import AlertManager
+            alert_mgr = AlertManager()
+            
+            with alert_mgr._db() as conn:
+                conn.execute(
+                    """
+                    INSERT INTO updates 
+                        (timestamp, from_commit, to_commit, status, error_message, duration_seconds)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        datetime.now(timezone.utc).isoformat(),
+                        from_commit,
+                        to_commit,
+                        status,
+                        error,
+                        duration
+                    )
+                )
+        except Exception as exc:
+            # Don't fail the update if logging fails
+            print(f"[UpdateManager] Warning: Failed to record update to database: {exc}")
 
     def get_status(self) -> dict[str, Any]:
         """Get current update status."""
