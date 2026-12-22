@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from backend.alerts import AlertManager
 from backend.docker_monitor import DockerMonitor
 from backend.metrics import collect_system_metrics
+from backend.updater import UpdateManager
 
 load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -88,6 +89,8 @@ class MonitorService:
             self._task = None
 
 monitor = MonitorService()
+updater = UpdateManager()
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
     await monitor.sample_once()
@@ -203,3 +206,24 @@ async def stream_metrics() -> StreamingResponse:
             "X-Accel-Buffering": "no",
         },
     )
+
+@app.get("/api/update/check")
+async def check_update() -> dict[str, Any]:
+    """Check if updates are available from git remote."""
+    return await updater.check_for_updates()
+
+@app.get("/api/update/status")
+async def get_update_status() -> dict[str, Any]:
+    """Get current update operation status."""
+    return updater.get_status()
+
+@app.post("/api/update/install")
+async def install_update() -> dict[str, Any]:
+    """Trigger update installation and restart."""
+    return await updater.install_update()
+
+@app.post("/api/update/reset")
+async def reset_update() -> dict[str, str]:
+    """Reset update status to idle."""
+    updater.reset()
+    return {"status": "reset"}

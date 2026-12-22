@@ -180,6 +180,14 @@
           </button>
         </div>
 
+        <button id="updateBtn" class="hidden relative inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl theme-elevated hover:opacity-90 transition cursor-pointer">
+          <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+          <svg class="w-4 h-4" style="color: var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+          </svg>
+          <span id="updateBtnText">Update Available</span>
+        </button>
+
         <button id="openSettingsBtn" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl theme-elevated hover:opacity-90 transition cursor-pointer">
           <svg class="w-4 h-4" style="color: var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
@@ -466,6 +474,87 @@
   </div>
 
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm"></div>
+
+  <!-- Update Modal -->
+  <div id="updateModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="theme-card rounded-2xl w-full max-w-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-semibold">Update Available</h3>
+          <p class="text-xs theme-muted">New version available from git repository</p>
+        </div>
+        <button id="closeUpdateBtn" class="text-sm theme-muted hover:opacity-80 px-2 py-1 rounded-lg cursor-pointer">&times;</button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Version Info -->
+        <div class="theme-elevated rounded-xl p-4">
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <span class="theme-muted">Current Version:</span>
+              <div class="font-semibold mono mt-1" id="updateCurrentCommit">--</div>
+            </div>
+            <div>
+              <span class="theme-muted">Latest Version:</span>
+              <div class="font-semibold mono mt-1" id="updateLatestCommit">--</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Changelog -->
+        <div>
+          <h4 class="text-sm font-semibold mb-2">What's New</h4>
+          <div class="theme-elevated rounded-xl p-4 max-h-64 overflow-y-auto">
+            <div id="updateChangelog" class="space-y-2 text-xs">
+              <div class="theme-muted">Loading changelog...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Warnings -->
+        <div class="rounded-xl p-4 border flex items-start gap-3" style="background-color: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.35);">
+          <svg class="w-5 h-5 shrink-0 mt-0.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <div>
+            <p class="text-sm font-semibold text-amber-300">Important</p>
+            <ul class="text-xs theme-muted mt-1 space-y-1 list-disc list-inside">
+              <li>The service will restart after the update</li>
+              <li>Your metrics database and settings will be preserved</li>
+              <li id="updateDockerWarning" class="hidden">Docker container will rebuild (may take 1-2 minutes)</li>
+              <li id="updateBareMetalWarning" class="hidden">Application will restart automatically if managed by a process supervisor</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div id="updateProgress" class="hidden">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span id="updateProgressLabel">Checking for updates...</span>
+            <span id="updateProgressPercent" class="mono">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full progress-track overflow-hidden">
+            <div id="updateProgressBar" class="h-full rounded-full transition-all duration-500" style="width: 0%; background-color: var(--accent);"></div>
+          </div>
+        </div>
+
+        <!-- Error Message -->
+        <div id="updateError" class="hidden text-xs rounded-lg px-3 py-2 bg-rose-500/15 text-rose-300"></div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelUpdateBtn" class="text-xs font-medium px-3.5 py-2 rounded-xl theme-elevated cursor-pointer">
+            Cancel
+          </button>
+          <button id="installUpdateBtn" class="text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer text-slate-950" style="background-color: var(--accent);">
+            Install Update
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     (() => {
@@ -962,6 +1051,158 @@
           showToast("Clear Failed", err.message, "critical");
         }
       });
+
+      // Update Management
+      let updateCheckInterval = null;
+      let updateStatus = { state: "idle", update_available: false };
+
+      async function checkForUpdates(showNotification = false) {
+        try {
+          const res = await fetch("/api/update/check");
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          updateStatus = data;
+          
+          if (data.update_available) {
+            document.getElementById("updateBtn").classList.remove("hidden");
+            if (showNotification) {
+              showToast("Update Available", `New version ${data.latest_commit} is available`, "info");
+            }
+          } else {
+            document.getElementById("updateBtn").classList.add("hidden");
+          }
+        } catch (err) {
+          console.error("Update check failed:", err);
+        }
+      }
+
+      function openUpdateModal() {
+        const modal = document.getElementById("updateModal");
+        const error = document.getElementById("updateError");
+        const progress = document.getElementById("updateProgress");
+        
+        error.classList.add("hidden");
+        progress.classList.add("hidden");
+        
+        // Populate modal with current status
+        document.getElementById("updateCurrentCommit").textContent = updateStatus.current_commit || "--";
+        document.getElementById("updateLatestCommit").textContent = updateStatus.latest_commit || "--";
+        
+        // Show appropriate warning
+        if (updateStatus.is_docker) {
+          document.getElementById("updateDockerWarning").classList.remove("hidden");
+          document.getElementById("updateBareMetalWarning").classList.add("hidden");
+        } else {
+          document.getElementById("updateDockerWarning").classList.add("hidden");
+          document.getElementById("updateBareMetalWarning").classList.remove("hidden");
+        }
+        
+        // Render changelog
+        const changelog = document.getElementById("updateChangelog");
+        if (updateStatus.changelog && updateStatus.changelog.length > 0) {
+          changelog.innerHTML = updateStatus.changelog.map(c => `
+            <div class="flex items-start gap-2 pb-2 border-b" style="border-color: var(--border-color);">
+              <code class="text-[11px] px-1.5 py-0.5 rounded theme-elevated" style="color: var(--accent);">${escapeHtml(c.hash)}</code>
+              <div class="flex-1 min-w-0">
+                <div class="font-medium">${escapeHtml(c.message)}</div>
+                <div class="text-[11px] theme-muted mt-0.5">${escapeHtml(c.author)} · ${escapeHtml(c.time)}</div>
+              </div>
+            </div>
+          `).join("");
+        } else {
+          changelog.innerHTML = '<div class="theme-muted">No changelog available</div>';
+        }
+        
+        modal.classList.remove("hidden");
+      }
+
+      function closeUpdateModal() {
+        document.getElementById("updateModal").classList.add("hidden");
+      }
+
+      async function pollUpdateStatus() {
+        try {
+          const res = await fetch("/api/update/status");
+          if (!res.ok) return;
+          const data = await res.json();
+          
+          const progress = document.getElementById("updateProgress");
+          const progressBar = document.getElementById("updateProgressBar");
+          const progressPercent = document.getElementById("updateProgressPercent");
+          const progressLabel = document.getElementById("updateProgressLabel");
+          const error = document.getElementById("updateError");
+          const installBtn = document.getElementById("installUpdateBtn");
+          
+          if (data.state !== "idle") {
+            progress.classList.remove("hidden");
+            progressBar.style.width = `${data.progress}%`;
+            progressPercent.textContent = `${data.progress}%`;
+            
+            const labels = {
+              checking: "Checking for updates...",
+              downloading: "Downloading updates...",
+              installing: "Installing updates...",
+              complete: "Update complete!",
+              failed: "Update failed",
+            };
+            progressLabel.textContent = labels[data.state] || data.state;
+            
+            if (data.state === "complete") {
+              progressBar.style.backgroundColor = cssVar("--success");
+              installBtn.disabled = true;
+              installBtn.textContent = "Update Complete";
+              setTimeout(() => {
+                closeUpdateModal();
+                showToast("Update Complete", "Application is restarting...", "recovery");
+              }, 2000);
+            } else if (data.state === "failed") {
+              progressBar.style.backgroundColor = cssVar("--danger");
+              error.textContent = data.error || "Update failed";
+              error.classList.remove("hidden");
+              installBtn.disabled = false;
+            } else {
+              installBtn.disabled = true;
+              installBtn.textContent = "Installing...";
+            }
+          }
+        } catch (err) {
+          console.error("Update status poll failed:", err);
+        }
+      }
+
+      document.getElementById("updateBtn").addEventListener("click", openUpdateModal);
+      document.getElementById("closeUpdateBtn").addEventListener("click", closeUpdateModal);
+      document.getElementById("cancelUpdateBtn").addEventListener("click", closeUpdateModal);
+
+      document.getElementById("installUpdateBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("installUpdateBtn");
+        const error = document.getElementById("updateError");
+        const progress = document.getElementById("updateProgress");
+        
+        btn.disabled = true;
+        btn.textContent = "Starting...";
+        error.classList.add("hidden");
+        progress.classList.remove("hidden");
+        
+        try {
+          const res = await fetch("/api/update/install", { method: "POST" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          
+          // Start polling for status
+          const pollInterval = setInterval(pollUpdateStatus, 500);
+          setTimeout(() => clearInterval(pollInterval), 120000); // Stop after 2 minutes
+        } catch (err) {
+          error.textContent = `Failed to start update: ${err.message}`;
+          error.classList.remove("hidden");
+          btn.disabled = false;
+          btn.textContent = "Install Update";
+        }
+      });
+
+      // Check for updates every 30 minutes
+      checkForUpdates(false);
+      updateCheckInterval = setInterval(() => checkForUpdates(true), 30 * 60 * 1000);
+
       async function bootstrap() {
         try {
           const histRes = await fetch("/api/history?minutes=5");
